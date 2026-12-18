@@ -137,6 +137,8 @@ httpServer.listen(PORT, '0.0.0.0', () => {
 ╚═══════════════════════════════════════════════════════╝
   `);
 
+  checkNewDemo(PORT).catch(() => console.warn('OPSFLOW_CHECK failed'));
+
   // Start Automation Scheduler (Check every minute)
   const automationService = require('./services/automation.service');
   setInterval(() => {
@@ -154,3 +156,36 @@ process.on('SIGTERM', () => {
 });
 
 module.exports = { app, io };
+
+// Run a first-login smoke check only on a freshly seeded demo deployment.
+async function checkNewDemo(port) {
+  if (!process.env.OPSFLOW_DEMO_PASSWORD) return;
+  const { PrismaClient } = require('@prisma/client');
+  const db = new PrismaClient();
+  const email = 'owner@opsflow.example';
+  try {
+    const owner = await db.user.findUnique({ where: { email }, select: { lastLoginAt: true } });
+    if (!owner || owner.lastLoginAt) return;
+    const origin = 'https://opsflow-platform.vercel.app';
+    const headers = { Origin: origin, 'Content-Type': 'application/json' };
+    async function request(path, options = {}) {
+      const response = await fetch('http://127.0.0.1:' + port + '/api/' + path, {
+        ...options, headers, redirect: 'error', signal: AbortSignal.timeout(30000)
+      });
+      console.log('OPSFLOW_CHECK', path, response.status);
+      if (!response.ok || response.headers.get('access-control-allow-origin') !== origin) throw new Error();
+      return response.json();
+    }
+    const login = await request('auth/login', {
+      method: 'POST', body: JSON.stringify({ email, password: process.env.OPSFLOW_DEMO_PASSWORD })
+    });
+    if (!login.token || !login.business?.onboardingComplete) throw new Error();
+    headers.Authorization = 'Bearer ' + login.token;
+    const dashboard = await request('dashboard');
+    if (!dashboard.stats) throw new Error();
+    for (const path of ['leads', 'bookings', 'inventory', 'services']) await request(path);
+    console.log('OPSFLOW_CHECK passed');
+  } finally {
+    await db.$disconnect();
+  }
+}
