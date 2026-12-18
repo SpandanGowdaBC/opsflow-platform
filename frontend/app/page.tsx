@@ -21,7 +21,7 @@ export default function Home() {
             </Link>
             <Link
               href="/register"
-              className="bg-white text-purple-900 px-6 py-2 rounded-lg font-semibold hover:bg-blue-50 transition-all hover:scale-105"
+              className="bg-white text-purple-900 px-3 sm:px-6 py-2 rounded-lg font-semibold hover:bg-blue-50 transition-all hover:scale-105"
             >
               Get Started
             </Link>
@@ -32,7 +32,7 @@ export default function Home() {
       {/* Hero Section */}
       <div className="container mx-auto px-6 py-20">
         <div className="text-center max-w-4xl mx-auto">
-          <h1 className="text-6xl font-bold text-white mb-6 leading-tight">
+          <h1 className="text-4xl sm:text-6xl font-bold text-white mb-6 leading-tight">
             One Platform to
             <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
               {' '}Rule Them All
@@ -42,12 +42,12 @@ export default function Home() {
             Eliminate tool chaos for service businesses. Manage leads, bookings,
             communications, forms, and inventory from a single, intelligent dashboard.
           </p>
-          <div className="flex items-center justify-center space-x-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
-              href="/register"
+              href="/demo"
               className="bg-gradient-to-r from-blue-500 to-purple-500 text-white px-8 py-4 rounded-lg font-bold text-lg hover:shadow-2xl transition-all hover:scale-105"
             >
-              Start Free Trial
+              Try Live Demo
             </Link>
             <Link
               href="#features"
