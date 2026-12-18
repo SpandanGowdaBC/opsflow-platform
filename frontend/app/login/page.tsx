@@ -115,6 +115,10 @@ export default function LoginPage() {
                             {loading ? 'Authenticating...' : 'Enter Console →'}
                         </button>
                     </form>
+                    <Link href="/demo" className="mt-5 block rounded-xl bg-indigo-600 px-4 py-3 text-center font-bold text-white hover:bg-indigo-500">
+                        Try Live Demo
+                    </Link>
+                    <p className="mt-2 text-center text-sm text-slate-400">Read-only sample workspace · No sign-in required</p>
 
                     <div className="mt-8 text-center space-y-4">
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
