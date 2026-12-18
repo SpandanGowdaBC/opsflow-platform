@@ -149,10 +149,20 @@ router.post('/book/:businessId', async (req, res) => {
         const { businessId } = req.params;
         const { serviceId, customerName, customerEmail, customerPhone, startTime, notes } = req.body;
 
-        const service = await prisma.service.findUnique({ where: { id: serviceId } });
-        if (!service) return res.status(404).json({ error: 'Service not found' });
+        const service = await prisma.service.findFirst({
+            where: { id: serviceId, businessId, isActive: true }
+        });
+        if (!service) return res.status(404).json({ error: 'Service not found for this business' });
 
-        const endT = new Date(new Date(startTime).getTime() + service.duration * 60000);
+        const parsedStartTime = new Date(startTime);
+        if (!startTime || Number.isNaN(parsedStartTime.getTime())) {
+            return res.status(400).json({ error: 'A valid startTime is required' });
+        }
+        if (!customerName || !customerEmail) {
+            return res.status(400).json({ error: 'customerName and customerEmail are required' });
+        }
+
+        const endT = new Date(parsedStartTime.getTime() + service.duration * 60000);
 
         // 1. Create Booking
         const booking = await prisma.booking.create({
@@ -162,7 +172,7 @@ router.post('/book/:businessId', async (req, res) => {
                 customerName,
                 customerEmail,
                 customerPhone,
-                startTime: new Date(startTime),
+                startTime: parsedStartTime,
                 endTime: endT,
                 notes,
                 status: 'CONFIRMED' // Auto-confirm for demo
