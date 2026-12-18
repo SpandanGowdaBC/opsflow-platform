@@ -46,7 +46,7 @@ class CommunicationService {
                     },
                 });
                 console.log('[Communication] Initialized with Ethereal Email (Test Mode)');
-                console.log('[Communication] Credentials:', testAccount.user, testAccount.pass);
+                console.log('[Communication] Ethereal test transporter is ready');
             } catch (err) {
                 console.error('[Communication] Failed to create Ethereal account:', err.message);
             }
@@ -56,8 +56,8 @@ class CommunicationService {
     // Abstraction: Send Email
     async sendEmail(to, subject, html) {
         if (!this.emailTransporter) {
-            console.log(`[Communication] (Simulated) Email to ${to} | Subject: ${subject}`);
-            return true;
+            console.warn(`[Communication] Email not sent to ${to}: transporter is not configured`);
+            return false;
         }
 
         try {
@@ -83,8 +83,8 @@ class CommunicationService {
     // Abstraction: Send SMS
     async sendSMS(to, body) {
         if (!this.twilioClient || !this.twilioPhone) {
-            console.log(`[Communication] (Simulated) SMS to ${to}: "${body}"`);
-            return true;
+            console.warn(`[Communication] SMS not sent to ${to}: Twilio is not configured`);
+            return false;
         }
 
         try {

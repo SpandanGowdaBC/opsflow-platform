@@ -3,6 +3,7 @@ const router = express.Router();
 const { verifyToken } = require('../middleware/auth.middleware');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const communicationService = require('../services/communication.service');
 
 // 1. Get all conversations (The Inbox List)
 router.get('/conversations', verifyToken, async (req, res) => {
@@ -79,16 +80,32 @@ router.post('/reply', verifyToken, async (req, res) => {
             return res.status(404).json({ error: 'Conversation not found' });
         }
 
-        // 1. Create the message
+        if (!body || !body.trim()) {
+            return res.status(400).json({ error: 'Message body is required' });
+        }
+
+        const normalizedChannel = String(channel).toUpperCase();
+        let delivered = false;
+        if (normalizedChannel === 'EMAIL' && conversation.contactEmail) {
+            delivered = await communicationService.sendEmail(conversation.contactEmail, 'Message from OpsFlow', body.trim());
+        } else if (normalizedChannel === 'SMS' && conversation.contactPhone) {
+            delivered = await communicationService.sendSMS(conversation.contactPhone, body.trim());
+        } else {
+            return res.status(400).json({ error: 'Unsupported channel or missing recipient details' });
+        }
+
         const message = await prisma.message.create({
             data: {
                 businessId,
                 conversationId,
                 sentById: userId,
-                body,
-                channel,
+                body: body.trim(),
+                channel: normalizedChannel,
                 direction: 'OUTBOUND',
-                sent: true,
+                sent: delivered,
+                delivered,
+                failed: !delivered,
+                errorMessage: delivered ? null : 'Communication provider did not confirm delivery',
                 recipientEmail: conversation.contactEmail,
                 recipientPhone: conversation.contactPhone,
                 recipientName: conversation.contactName
@@ -176,8 +193,15 @@ router.post('/conversations/:id/ai-draft', verifyToken, async (req, res) => {
         const { id } = req.params;
         const { prompt } = req.body;
 
+        const conversation = await prisma.conversation.findFirst({
+            where: { id, businessId: req.businessId }
+        });
+        if (!conversation) {
+            return res.status(404).json({ error: 'Conversation not found' });
+        }
+
         const lastMessage = await prisma.message.findFirst({
-            where: { conversationId: id, direction: 'INBOUND' },
+            where: { conversationId: id, businessId: req.businessId, direction: 'INBOUND' },
             orderBy: { createdAt: 'desc' }
         });
 

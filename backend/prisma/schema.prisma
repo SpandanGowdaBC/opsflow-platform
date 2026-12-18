@@ -1,5 +1,4 @@
-// This is your Prisma schema file for SQLite
-// Enums are replaced with String types for SQLite compatibility
+// Prisma schema for the PostgreSQL-backed OpsFlow API.
 
 generator client {
   provider = "prisma-client-js"
@@ -20,7 +19,7 @@ model Business {
   phone         String?
   timezone      String   @default("UTC")
   
-  // Operating hours (stored as JSON string for SQLite)
+  // Operating hours stored as a serialized JSON string
   operatingHours String?
   
   // Onboarding status
@@ -197,7 +196,7 @@ model Form {
   name          String
   description   String?
   
-  // Form definition (JSON string for SQLite)
+  // Form definition stored as a serialized JSON string
   fields        String     // Array of field definitions as JSON string
   
   isActive      Boolean  @default(true)
@@ -223,7 +222,7 @@ model FormSubmission {
   customerName  String?
   customerEmail String?
   
-  // Submission data (JSON string for SQLite)
+  // Submission data stored as a serialized JSON string
   data          String        // Key-value pairs of responses as JSON string
   status        String  @default("PENDING") // "PENDING", "COMPLETED", "PARTIALLY_COMPLETED"
   
@@ -362,11 +361,11 @@ model Automation {
   name          String
   description   String?
   
-  // Trigger configuration (JSON strings for SQLite)
+  // Trigger configuration stored as serialized JSON
   triggerType   String
   triggerConfig String?
   
-  // Action configuration (JSON string for SQLite)
+  // Action configuration stored as serialized JSON
   actionType    String
   actionConfig  String
   
